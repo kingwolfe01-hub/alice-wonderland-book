@@ -104,7 +104,8 @@
     justify-content:center;
     align-items:center;
   }
-  .stage img {
+  .stage img,
+  .stage video {
     max-width:100%;
     max-height:100%;
     width:auto;
@@ -386,7 +387,8 @@
       background:#020617;
       flex-shrink:0;
     }
-    .stage:not(.is-cover-stage) .img-wrap img {
+    .stage:not(.is-cover-stage) .img-wrap img,
+    .stage:not(.is-cover-stage) .img-wrap video {
       width:100%;
       max-height:46vh;
       object-fit:contain;
@@ -481,6 +483,7 @@
   <div class="canvas-wrap" id="canvasWrap">
     <div class="img-wrap">
       <img id="pageImg" src="" alt="繪本插圖">
+      <video id="coverVideo" src="images/cover.mp4" poster="images/cover.png" autoplay loop muted playsinline preload="auto" style="display:none;"></video>
     </div>
 
     <!-- 封面專屬文字疊層 -->
@@ -528,7 +531,7 @@
 </div>
 
 <audio id="voicePlayer"></audio>
-<audio id="bgmPlayer" loop crossorigin="anonymous"></audio>
+<audio id="bgmPlayer" loop></audio>
 
 <script>
 const pages = [
@@ -987,6 +990,8 @@ let bgmGainNode = null;
 let bgmSourceConnected = false;
 
 function initWebAudioDucking() {
+  // 本機 file:/// 開啟時不使用 Web Audio 接管，避免瀏覽器安全性靜音
+  if (window.location.protocol === 'file:') return;
   try {
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
     if (!AudioContextClass) return;
@@ -1067,6 +1072,10 @@ function syncBgmForLesson(lessonNo) {
 
 function unlockBgmOnFirstInteraction() {
   initWebAudioDucking();
+  const coverVideoEl = document.getElementById('coverVideo');
+  if (pages[idx].Lesson_No === 0 && coverVideoEl && coverVideoEl.style.display !== 'none' && coverVideoEl.paused) {
+    coverVideoEl.play().catch(() => {});
+  }
   if (bgmEnabled && (bgmNeedsUnlock || bgmPlayer.paused)) {
     const targetVol = voicePlayer.paused ? BGM_NORMAL_GAIN : BGM_DUCK_GAIN;
     setBgmVolumeSmooth(targetVol);
@@ -1126,7 +1135,24 @@ function render() {
   stageEl.classList.toggle('is-cover-stage', isCover);
   stageEl.scrollTop = 0;
 
-  document.getElementById('pageImg').src = 'images/' + p.Image_Filename;
+  const pageImgEl = document.getElementById('pageImg');
+  const coverVideoEl = document.getElementById('coverVideo');
+  if (isCover) {
+    pageImgEl.style.display = 'none';
+    coverVideoEl.style.display = 'block';
+    coverVideoEl.onerror = () => {
+      // 若尚未放入 cover.mp4 或載入失敗，自動退回顯示靜態 cover.png
+      coverVideoEl.style.display = 'none';
+      pageImgEl.style.display = 'block';
+      pageImgEl.src = 'images/' + p.Image_Filename;
+    };
+    coverVideoEl.play().catch(() => {});
+  } else {
+    coverVideoEl.pause();
+    coverVideoEl.style.display = 'none';
+    pageImgEl.style.display = 'block';
+    pageImgEl.src = 'images/' + p.Image_Filename;
+  }
 
   coverOverlay.classList.toggle('show', isCover);
   document.getElementById('toggleCnBtn').style.display = isCover ? 'none' : 'inline-block';
