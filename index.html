@@ -2,29 +2,116 @@
 <html lang="zh-TW">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>愛麗絲夢遊仙境：小小生活冒險家</title>
 <style>
-  * { box-sizing: border-box; }
-  body { margin:0; background:#0f172a; color:#fff; font-family:"Microsoft JhengHei","PingFang TC",sans-serif; display:flex; flex-direction:column; height:100vh; overflow:hidden; user-select:none; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin:0;
+    background:#0f172a;
+    color:#fff;
+    font-family:"Microsoft JhengHei","PingFang TC",sans-serif;
+    display:flex;
+    flex-direction:column;
+    height:100vh;
+    height:100dvh;
+    overflow:hidden;
+    user-select:none;
+    padding-top:env(safe-area-inset-top);
+    padding-bottom:env(safe-area-inset-bottom);
+  }
   
-  /* 頂部課程快速切換列 */
-  .topbar { height:48px; background:#1e293b; display:flex; align-items:center; justify-content:space-between; padding:0 16px; border-bottom:1px solid #334155; font-size:14px; gap:8px; }
-  .lesson-tabs { display:flex; gap:6px; overflow-x:auto; }
-  .tab-btn { background:#334155; color:#cbd5e1; border:none; padding:5px 12px; border-radius:6px; cursor:pointer; font-size:13px; font-weight:bold; white-space:nowrap; transition:background 0.15s; }
+  /* ================= 頂部課程快速切換列 ================= */
+  .topbar {
+    min-height:48px;
+    background:#1e293b;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:6px 16px;
+    border-bottom:1px solid #334155;
+    font-size:14px;
+    gap:8px;
+    flex-shrink:0;
+    z-index:30;
+  }
+  .lesson-tabs {
+    display:flex;
+    gap:6px;
+    overflow-x:auto;
+    scrollbar-width:none;
+    -ms-overflow-style:none;
+  }
+  .lesson-tabs::-webkit-scrollbar { display:none; }
+  .tab-btn {
+    background:#334155;
+    color:#cbd5e1;
+    border:none;
+    padding:6px 12px;
+    border-radius:8px;
+    cursor:pointer;
+    font-size:13px;
+    font-weight:bold;
+    white-space:nowrap;
+    transition:background 0.15s;
+    flex-shrink:0;
+  }
   .tab-btn.active { background:#0284c7; color:#fff; }
   .tab-btn.cover-tab.active { background:#b45309; color:#fff; }
-  .top-actions { display:flex; gap:8px; align-items:center; flex-shrink:0; }
-  .mini-btn { background:#475569; color:#fff; border:none; padding:5px 10px; border-radius:6px; cursor:pointer; font-size:12px; font-weight:bold; white-space:nowrap; transition:background 0.15s; }
+
+  .top-actions { display:flex; gap:6px; align-items:center; flex-shrink:0; }
+  .mini-btn {
+    background:#475569;
+    color:#fff;
+    border:none;
+    padding:6px 10px;
+    border-radius:8px;
+    cursor:pointer;
+    font-size:12px;
+    font-weight:bold;
+    white-space:nowrap;
+    transition:background 0.15s;
+  }
   .mini-btn.on { background:#0284c7; color:#fff; }
   .mini-btn.en-on { background:#ea580c; color:#fff; }
   .mini-btn.bgm-on { background:#16a34a; color:#fff; }
   .mini-btn.off { background:#475569; color:#94a3b8; }
 
-  /* 主舞台區 */
-  .stage { position:relative; flex:1; display:flex; justify-content:center; align-items:center; background:#020617; overflow:hidden; }
-  .canvas-wrap { position:relative; width:100%; height:100%; display:flex; justify-content:center; align-items:center; }
-  .stage img { max-width:100%; max-height:100%; width:auto; height:auto; object-fit:contain; box-shadow:0 10px 40px rgba(0,0,0,0.6); }
+  /* ================= 主舞台區 ================= */
+  .stage {
+    position:relative;
+    flex:1;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    background:#020617;
+    overflow:hidden;
+    touch-action:pan-y;
+  }
+  .canvas-wrap {
+    position:relative;
+    width:100%;
+    height:100%;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+  }
+  .img-wrap {
+    position:relative;
+    width:100%;
+    height:100%;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+  }
+  .stage img {
+    max-width:100%;
+    max-height:100%;
+    width:auto;
+    height:auto;
+    object-fit:contain;
+    box-shadow:0 10px 40px rgba(0,0,0,0.6);
+  }
 
   /* ================= 封面專屬標題疊層 ================= */
   .cover-overlay {
@@ -97,12 +184,22 @@
   }
   .cover-start-btn:hover { transform:translateY(-2px); box-shadow:0 8px 22px rgba(180,83,9,0.55); }
 
+  /* ================= 閱讀卡片區容器 (桌面與 iPad 橫式為透明浮層；手機與 iPad 直式為下方獨立閱讀區) ================= */
+  .cards-layer {
+    position:absolute;
+    inset:0;
+    pointer-events:none;
+    z-index:20;
+  }
+
   /* ================= 獨立卡片 A：中文故事解說框 ================= */
   .cn-box {
     position:absolute;
+    pointer-events:auto;
     width:min(42%, 520px);
     background:rgba(255, 255, 255, 0.30);
     backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
     color:#1e293b;
     padding:14px 18px;
     border-radius:16px;
@@ -128,15 +225,17 @@
 
   .drag-hint { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:8px; }
   .lesson-tag { font-size:13px; font-weight:bold; color:#0284c7; }
-  .drag-tip { font-size:11px; color:#94a3b8; }
+  .drag-tip { font-size:11px; color:#64748b; }
   .story-cn { font-size:clamp(15px, 1.45vw, 19px); font-weight:700; line-height:1.65; color:#0f172a; margin:0; text-shadow: 0 0 8px rgba(255,255,255,0.96), 0 1px 2px rgba(255,255,255,0.95); }
 
-  /* ================= 獨立卡片 B：純英文對話框 (無中文翻譯、無角色前綴) ================= */
+  /* ================= 獨立卡片 B：純英文對話框 ================= */
   .en-box {
     position:absolute;
+    pointer-events:auto;
     max-width:min(56%, 720px);
     background:rgba(255, 248, 246, 0.30);
     backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
     color:#991b1b;
     padding:14px 22px;
     border-radius:18px;
@@ -164,7 +263,7 @@
 
   .en-header { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:4px; }
   .en-badge { font-size:11px; font-weight:bold; background:#fee2e2; color:#b91c1c; padding:2px 8px; border-radius:99px; }
-  .en-speak-mini { background:#ea580c; color:#fff; border:none; border-radius:99px; padding:2px 9px; font-size:11px; font-weight:bold; cursor:pointer; }
+  .en-speak-mini { background:#ea580c; color:#fff; border:none; border-radius:99px; padding:3px 10px; font-size:11px; font-weight:bold; cursor:pointer; }
   .en-speak-mini:hover { background:#c2410c; }
   .dialogue-en-pure {
     font-family:"Comic Sans MS","Trebuchet MS","Segoe UI",sans-serif;
@@ -177,9 +276,33 @@
     letter-spacing:0.4px;
   }
 
-  /* 底部控制列 */
-  .controls { height:66px; background:#1e293b; display:flex; justify-content:center; align-items:center; gap:12px; padding:0 16px; border-top:1px solid #334155; }
-  button.ctrl { padding:10px 18px; border:none; border-radius:10px; font-size:15px; font-weight:bold; cursor:pointer; display:flex; align-items:center; gap:6px; transition:transform 0.1s; }
+  /* ================= 底部控制列 ================= */
+  .controls {
+    min-height:66px;
+    background:#1e293b;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    gap:10px;
+    padding:8px 14px;
+    border-top:1px solid #334155;
+    flex-shrink:0;
+    z-index:30;
+  }
+  button.ctrl {
+    padding:10px 18px;
+    border:none;
+    border-radius:10px;
+    font-size:15px;
+    font-weight:bold;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:6px;
+    transition:transform 0.1s;
+    white-space:nowrap;
+  }
   button.ctrl:active { transform:scale(0.96); }
   .btn-nav { background:#334155; color:#fff; }
   .btn-nav:hover { background:#475569; }
@@ -189,17 +312,151 @@
   .btn-en:hover { background:#c2410c; }
   .btn-open { background:#d97706; color:#fff; }
   .btn-open:hover { background:#b45309; }
-  #pageIndicator { min-width:74px; text-align:center; font-weight:bold; font-size:15px; color:#e2e8f0; }
+  #pageIndicator { min-width:66px; text-align:center; font-weight:bold; font-size:14px; color:#e2e8f0; }
 
-  @media (max-width: 768px) {
-    .cover-overlay { top:2%; width:94%; padding:10px 12px; }
-    .cn-box { width:90%; padding:10px 14px; }
-    .cn-pos-top-left, .cn-pos-top-right { top:8px; left:5%; right:auto; }
-    .cn-pos-center-top { width:88%; top:14%; }
-    .en-box { max-width:90%; padding:10px 14px; }
-    .en-pos-bottom-right, .en-pos-bottom-left { bottom:10px; left:5%; right:auto; }
-    .en-pos-center-bottom { width:88%; top:46%; }
-    button.ctrl { padding:8px 12px; font-size:14px; }
+  /* ================= iPad 橫式優化 (768px ~ 1194px Landscape) ================= */
+  @media (min-width: 768px) and (max-width: 1194px) and (orientation: landscape) {
+    .topbar { padding:6px 12px; }
+    .tab-btn { padding:7px 11px; font-size:13px; }
+    .mini-btn { padding:7px 11px; font-size:12px; }
+    .cn-box { width:min(45%, 480px); padding:12px 16px; }
+    .en-box { max-width:min(52%, 560px); padding:12px 18px; }
+    .cn-pos-center-top { top:20%; width:min(54%, 560px); }
+    .en-pos-center-bottom { top:48%; width:min(54%, 560px); max-width:min(54%, 560px); }
+  }
+
+  /* ================= 手機版 (< 768px) 與 iPad 直式 (Portrait) 零遮擋上下流式佈局 ================= */
+  @media (max-width: 767px), (min-width: 768px) and (max-width: 1024px) and (orientation: portrait) {
+    .topbar {
+      flex-direction:column;
+      align-items:stretch;
+      padding:6px 10px;
+      gap:6px;
+    }
+    .lesson-tabs {
+      width:100%;
+      justify-content:flex-start;
+    }
+    .top-actions {
+      width:100%;
+      justify-content:space-between;
+    }
+    .mini-btn {
+      flex:1;
+      text-align:center;
+      padding:6px 6px;
+      font-size:12px;
+    }
+
+    /* 封面保持置中大圖 + 精簡上方標題 */
+    .stage.is-cover-stage .canvas-wrap {
+      flex-direction:column;
+      justify-content:center;
+    }
+    .stage.is-cover-stage .img-wrap {
+      height:100%;
+    }
+    .cover-overlay {
+      top:3%;
+      width:94%;
+      padding:10px 12px 14px;
+      gap:4px;
+    }
+    .cover-title { font-size:clamp(24px, 6.5vw, 40px); letter-spacing:2px; }
+    .cover-subtitle { font-size:clamp(16px, 4.4vw, 24px); }
+    .cover-en { font-size:clamp(12px, 3.2vw, 16px); }
+    .cover-start-btn { padding:8px 20px; font-size:14px; margin-top:4px; }
+
+    /* 內頁切換為：上方完整 16:9 插圖（零遮擋）＋ 下方雙閱讀卡片區 */
+    .stage:not(.is-cover-stage) {
+      align-items:flex-start;
+      overflow-y:auto;
+    }
+    .stage:not(.is-cover-stage) .canvas-wrap {
+      flex-direction:column;
+      justify-content:flex-start;
+      height:auto;
+      min-height:100%;
+      padding-bottom:14px;
+    }
+    .stage:not(.is-cover-stage) .img-wrap {
+      width:100%;
+      height:auto;
+      max-height:46vh;
+      background:#020617;
+      flex-shrink:0;
+    }
+    .stage:not(.is-cover-stage) .img-wrap img {
+      width:100%;
+      max-height:46vh;
+      object-fit:contain;
+      box-shadow:none;
+    }
+    .stage:not(.is-cover-stage) .cards-layer {
+      position:static;
+      width:100%;
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+      padding:10px 12px 4px;
+      pointer-events:auto;
+    }
+    .cn-box, .en-box {
+      position:static !important;
+      transform:none !important;
+      width:100% !important;
+      max-width:100% !important;
+      left:auto !important;
+      right:auto !important;
+      top:auto !important;
+      bottom:auto !important;
+      cursor:default;
+      background:rgba(30, 41, 59, 0.92);
+      border-width:1.5px;
+    }
+    .cn-box.hidden, .en-box.hidden {
+      display:none;
+    }
+    .cn-box {
+      border-color:#38bdf8;
+    }
+    .story-cn {
+      color:#f8fafc;
+      text-shadow:none;
+      font-size:15px;
+      line-height:1.6;
+      font-weight:500;
+    }
+    .lesson-tag { color:#38bdf8; }
+    .drag-tip { display:none; }
+
+    .en-box {
+      background:rgba(69, 10, 10, 0.45);
+      border-color:#f87171;
+      text-align:left !important;
+    }
+    .dialogue-en-pure {
+      color:#fecaca;
+      text-shadow:none;
+      font-size:21px;
+      line-height:1.38;
+    }
+
+    /* 底部控制列精簡按鈕尺寸防止換行 */
+    .controls {
+      min-height:58px;
+      gap:6px;
+      padding:6px 8px;
+    }
+    button.ctrl {
+      padding:9px 11px;
+      font-size:13px;
+      border-radius:8px;
+    }
+    #pageIndicator {
+      min-width:50px;
+      font-size:13px;
+    }
   }
 </style>
 </head>
@@ -214,15 +471,17 @@
     <button class="tab-btn" id="tab4" onclick="jumpTo(25)">第四課：紅心皇后</button>
   </div>
   <div class="top-actions">
-    <button class="mini-btn bgm-on" id="bgmToggleBtn" onclick="toggleBgm()">🎵 背景音樂：開</button>
-    <button class="mini-btn on" id="toggleCnBtn" onclick="toggleCnBox()">📖 中文解說：開</button>
-    <button class="mini-btn en-on" id="toggleEnBtn" onclick="toggleEnBox()">💬 英文對話：開</button>
+    <button class="mini-btn bgm-on" id="bgmToggleBtn" onclick="toggleBgm()">🎵 音樂：開</button>
+    <button class="mini-btn on" id="toggleCnBtn" onclick="toggleCnBox()">📖 中文：開</button>
+    <button class="mini-btn en-on" id="toggleEnBtn" onclick="toggleEnBox()">💬 英文：開</button>
   </div>
 </div>
 
-<div class="stage" id="stage">
-  <div class="canvas-wrap">
-    <img id="pageImg" src="" alt="繪本插圖">
+<div class="stage is-cover-stage" id="stage">
+  <div class="canvas-wrap" id="canvasWrap">
+    <div class="img-wrap">
+      <img id="pageImg" src="" alt="繪本插圖">
+    </div>
 
     <!-- 封面專屬文字疊層 -->
     <div class="cover-overlay show" id="coverOverlay">
@@ -233,40 +492,43 @@
       <button class="cover-start-btn" onclick="nextPage()">✨ 翻開繪本・開始冒險 ▶</button>
     </div>
 
-    <!-- 獨立卡片 A：中文故事解說框 -->
-    <div class="cn-box cn-pos-top-left hidden" id="cnBox">
-      <div class="drag-hint">
-        <span class="lesson-tag" id="pageTag"></span>
-        <span class="drag-tip">✥ 可拖曳</span>
-      </div>
-      <p class="story-cn" id="storyCn"></p>
-    </div>
-
-    <!-- 獨立卡片 B：純英文對話框 -->
-    <div class="en-box en-pos-bottom-right hidden" id="enBox">
-      <div class="en-header">
-        <span class="en-badge" id="roleBadge">English Dialogue</span>
-        <div style="display:flex;gap:6px;">
-          <button class="en-speak-mini" style="background:#475569;" id="enZoomBtn" onclick="event.stopPropagation(); toggleEnZoom()">🔍 1.5x</button>
-          <button class="en-speak-mini" onclick="event.stopPropagation(); playAudio('en')">🔊 朗讀</button>
+    <!-- 閱讀卡片區（桌面/iPad橫式浮動於圖上；手機/iPad直式自動排在插圖下方） -->
+    <div class="cards-layer" id="cardsLayer">
+      <!-- 獨立卡片 A：中文故事解說框 -->
+      <div class="cn-box cn-pos-top-left hidden" id="cnBox">
+        <div class="drag-hint">
+          <span class="lesson-tag" id="pageTag"></span>
+          <span class="drag-tip">✥ 可拖曳</span>
         </div>
+        <p class="story-cn" id="storyCn"></p>
       </div>
-      <div class="dialogue-en-pure" id="dialogueEn"></div>
+
+      <!-- 獨立卡片 B：純英文對話框 -->
+      <div class="en-box en-pos-bottom-right hidden" id="enBox">
+        <div class="en-header">
+          <span class="en-badge" id="roleBadge">English Dialogue</span>
+          <div style="display:flex;gap:6px;">
+            <button class="en-speak-mini" style="background:#475569;" id="enZoomBtn" onclick="event.stopPropagation(); toggleEnZoom()">🔍 1.5x</button>
+            <button class="en-speak-mini" onclick="event.stopPropagation(); playAudio('en')">🔊 朗讀</button>
+          </div>
+        </div>
+        <div class="dialogue-en-pure" id="dialogueEn"></div>
+      </div>
     </div>
   </div>
 </div>
 
 <div class="controls">
-  <button class="ctrl btn-nav" id="prevBtn" onclick="prevPage()">◀ 上一頁</button>
-  <button class="ctrl btn-cn" id="cnBtn" onclick="playAudio('cn')">🔊 聽中文故事</button>
-  <button class="ctrl btn-en" id="enBtn" onclick="playAudio('en')">🗣️ 聽英文對話</button>
+  <button class="ctrl btn-nav" id="prevBtn" onclick="prevPage()">◀ <span class="nav-txt">上一頁</span></button>
+  <button class="ctrl btn-cn" id="cnBtn" onclick="playAudio('cn')">🔊 聽中文</button>
+  <button class="ctrl btn-en" id="enBtn" onclick="playAudio('en')">🗣️ 聽英文</button>
   <button class="ctrl btn-open" id="openBookBtn" onclick="nextPage()" style="display:none;">📖 進入第一課冒險</button>
   <span id="pageIndicator"></span>
-  <button class="ctrl btn-nav" id="nextBtn" onclick="nextPage()">下一頁 ▶</button>
+  <button class="ctrl btn-nav" id="nextBtn" onclick="nextPage()"><span class="nav-txt">下一頁</span> ▶</button>
 </div>
 
 <audio id="voicePlayer"></audio>
-<audio id="bgmPlayer" loop></audio>
+<audio id="bgmPlayer" loop crossorigin="anonymous"></audio>
 
 <script>
 const pages = [
@@ -706,9 +968,12 @@ let showCn = true;
 let showEn = true;
 let bgmEnabled = true;
 let currentBgmLesson = -1;
-const BGM_NORMAL_VOL = 0.24;
-const BGM_DUCK_VOL = 0.06;
 
+// 音量設定 (透過 Web Audio API GainNode 控制，突破 iOS/iPadOS Safari volume 唯讀限制)
+const BGM_NORMAL_GAIN = 0.22; // 平常閱讀背景音樂音量
+const BGM_DUCK_GAIN = 0.04;   // 播放故事或英文對話時自動壓低音量 (Audio Ducking)
+
+const stageEl = document.getElementById('stage');
 const cnBox = document.getElementById('cnBox');
 const enBox = document.getElementById('enBox');
 const coverOverlay = document.getElementById('coverOverlay');
@@ -716,14 +981,60 @@ const voicePlayer = document.getElementById('voicePlayer');
 const bgmPlayer = document.getElementById('bgmPlayer');
 const bgmBtn = document.getElementById('bgmToggleBtn');
 
+// ================= Web Audio API 混音器 (解決手機與 iPad 無法自動降音問題) =================
+let audioCtx = null;
+let bgmGainNode = null;
+let bgmSourceConnected = false;
+
+function initWebAudioDucking() {
+  try {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return;
+    if (!audioCtx) {
+      audioCtx = new AudioContextClass();
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+    if (!bgmSourceConnected) {
+      const source = audioCtx.createMediaElementSource(bgmPlayer);
+      bgmGainNode = audioCtx.createGain();
+      bgmGainNode.gain.value = voicePlayer.paused ? BGM_NORMAL_GAIN : BGM_DUCK_GAIN;
+      source.connect(bgmGainNode);
+      bgmGainNode.connect(audioCtx.destination);
+      bgmSourceConnected = true;
+    }
+  } catch (e) {
+    console.warn('Web Audio API 初始化略過，改用標準音量控制:', e);
+  }
+}
+
+function setBgmVolumeSmooth(targetGain) {
+  // 同時設定原生 volume（供桌機與不支援 Web Audio 情境）與 Web Audio GainNode（供 iOS/Android 手機平板）
+  bgmPlayer.volume = targetGain;
+  if (audioCtx && bgmGainNode) {
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const now = audioCtx.currentTime;
+    bgmGainNode.gain.cancelScheduledValues(now);
+    bgmGainNode.gain.setValueAtTime(Math.max(bgmGainNode.gain.value, 0.001), now);
+    bgmGainNode.gain.exponentialRampToValueAtTime(Math.max(targetGain, 0.001), now + 0.25);
+  }
+}
+
 voicePlayer.addEventListener('play', () => {
-  if (bgmEnabled && !bgmPlayer.paused) bgmPlayer.volume = BGM_DUCK_VOL;
+  if (bgmEnabled && !bgmPlayer.paused) {
+    setBgmVolumeSmooth(BGM_DUCK_GAIN);
+  }
 });
 voicePlayer.addEventListener('ended', () => {
-  if (bgmEnabled) bgmPlayer.volume = BGM_NORMAL_VOL;
+  if (bgmEnabled) {
+    setBgmVolumeSmooth(BGM_NORMAL_GAIN);
+  }
 });
 voicePlayer.addEventListener('pause', () => {
-  if (bgmEnabled) bgmPlayer.volume = BGM_NORMAL_VOL;
+  if (bgmEnabled) {
+    setBgmVolumeSmooth(BGM_NORMAL_GAIN);
+  }
 });
 
 let bgmNeedsUnlock = false;
@@ -736,14 +1047,16 @@ function syncBgmForLesson(lessonNo) {
     bgmPlayer.onerror = () => {
       if (lessonNo === 0) bgmPlayer.src = 'audio/bgm_L1.mp3';
     };
-    bgmPlayer.volume = voicePlayer.paused ? BGM_NORMAL_VOL : BGM_DUCK_VOL;
+    const targetVol = voicePlayer.paused ? BGM_NORMAL_GAIN : BGM_DUCK_GAIN;
+    setBgmVolumeSmooth(targetVol);
     bgmPlayer.play().then(() => {
       bgmNeedsUnlock = false;
     }).catch(() => {
       bgmNeedsUnlock = true;
     });
   } else if (bgmPlayer.paused) {
-    bgmPlayer.volume = voicePlayer.paused ? BGM_NORMAL_VOL : BGM_DUCK_VOL;
+    const targetVol = voicePlayer.paused ? BGM_NORMAL_GAIN : BGM_DUCK_GAIN;
+    setBgmVolumeSmooth(targetVol);
     bgmPlayer.play().then(() => {
       bgmNeedsUnlock = false;
     }).catch(() => {
@@ -752,28 +1065,31 @@ function syncBgmForLesson(lessonNo) {
   }
 }
 
-// 若瀏覽器阻擋首次自動播放，使用者在畫面任何地方點擊或按鍵時立即無縫啟動封面音樂
 function unlockBgmOnFirstInteraction() {
+  initWebAudioDucking();
   if (bgmEnabled && (bgmNeedsUnlock || bgmPlayer.paused)) {
-    bgmPlayer.volume = voicePlayer.paused ? BGM_NORMAL_VOL : BGM_DUCK_VOL;
+    const targetVol = voicePlayer.paused ? BGM_NORMAL_GAIN : BGM_DUCK_GAIN;
+    setBgmVolumeSmooth(targetVol);
     bgmPlayer.play().then(() => {
       bgmNeedsUnlock = false;
     }).catch(() => {});
   }
 }
 document.addEventListener('pointerdown', unlockBgmOnFirstInteraction, { passive: true });
+document.addEventListener('touchstart', unlockBgmOnFirstInteraction, { passive: true });
 document.addEventListener('keydown', unlockBgmOnFirstInteraction, { passive: true });
 
 function toggleBgm() {
+  initWebAudioDucking();
   bgmEnabled = !bgmEnabled;
   if (bgmEnabled) {
-    bgmBtn.innerText = '🎵 背景音樂：開';
+    bgmBtn.innerText = '🎵 音樂：開';
     bgmBtn.classList.remove('off');
     bgmBtn.classList.add('bgm-on');
     currentBgmLesson = -1;
     syncBgmForLesson(pages[idx].Lesson_No);
   } else {
-    bgmBtn.innerText = '🎵 背景音樂：關';
+    bgmBtn.innerText = '🎵 音樂：關';
     bgmBtn.classList.remove('bgm-on');
     bgmBtn.classList.add('off');
     bgmPlayer.pause();
@@ -805,6 +1121,10 @@ function render() {
   const isCover = (p.Lesson_No === 0);
   voicePlayer.pause();
   voicePlayer.currentTime = 0;
+  if (bgmEnabled) setBgmVolumeSmooth(BGM_NORMAL_GAIN);
+
+  stageEl.classList.toggle('is-cover-stage', isCover);
+  stageEl.scrollTop = 0;
 
   document.getElementById('pageImg').src = 'images/' + p.Image_Filename;
 
@@ -839,8 +1159,12 @@ function render() {
 }
 
 function playAudio(lang) {
+  initWebAudioDucking();
   const p = pages[idx];
   if (!p.Audio_CN_Filename) return;
+  if (bgmEnabled && !bgmPlayer.paused) {
+    setBgmVolumeSmooth(BGM_DUCK_GAIN);
+  }
   voicePlayer.src = 'audio/' + (lang === 'cn' ? p.Audio_CN_Filename : p.Audio_EN_Filename);
   voicePlayer.play();
 }
@@ -853,7 +1177,7 @@ function toggleCnBox() {
   showCn = !showCn;
   cnBox.classList.toggle('hidden', !showCn);
   const btn = document.getElementById('toggleCnBtn');
-  btn.innerText = showCn ? '📖 中文解說：開' : '📖 中文解說：關';
+  btn.innerText = showCn ? '📖 中文：開' : '📖 中文：關';
   btn.classList.toggle('on', showCn);
   btn.classList.toggle('off', !showCn);
 }
@@ -863,11 +1187,12 @@ function toggleEnZoom() {
   enZoomed = !enZoomed;
   const textEl = document.getElementById('dialogueEn');
   const zBtn = document.getElementById('enZoomBtn');
+  const isStacked = window.matchMedia('(max-width: 767px), (min-width: 768px) and (max-width: 1024px) and (orientation: portrait)').matches;
   if (enZoomed) {
     textEl.style.fontSize = '';
     zBtn.innerText = '🔍 1.5x';
   } else {
-    textEl.style.fontSize = 'clamp(17px, 1.7vw, 23px)';
+    textEl.style.fontSize = isStacked ? '16px' : 'clamp(17px, 1.7vw, 23px)';
     zBtn.innerText = '🔍 1.0x';
   }
 }
@@ -876,17 +1201,21 @@ function toggleEnBox() {
   showEn = !showEn;
   enBox.classList.toggle('hidden', !showEn);
   const btn = document.getElementById('toggleEnBtn');
-  btn.innerText = showEn ? '💬 英文對話：開' : '💬 英文對話：關';
+  btn.innerText = showEn ? '💬 英文：開' : '💬 英文：關';
   btn.classList.toggle('en-on', showEn);
   btn.classList.toggle('off', !showEn);
 }
 
-// 讓中文框與英文框各自支援獨立滑鼠與觸控拖曳
+// 桌面與 iPad 橫式：讓中文框與英文框各自支援獨立滑鼠與觸控拖曳
+let isCardDragging = false;
 function makeDraggable(el) {
   let isDragging = false, startX, startY, origLeft, origTop;
   el.addEventListener('pointerdown', (e) => {
     if (e.target.tagName === 'BUTTON') return;
+    // 手機與 iPad 直式為流式排版，不啟動絕對定位拖曳
+    if (window.matchMedia('(max-width: 767px), (min-width: 768px) and (max-width: 1024px) and (orientation: portrait)').matches) return;
     isDragging = true;
+    isCardDragging = true;
     const rect = el.getBoundingClientRect();
     const parentRect = el.parentElement.getBoundingClientRect();
     el.style.transition = 'none';
@@ -908,12 +1237,32 @@ function makeDraggable(el) {
   });
   el.addEventListener('pointerup', () => {
     isDragging = false;
+    setTimeout(() => { isCardDragging = false; }, 50);
     el.style.transition = '';
   });
 }
 
 makeDraggable(cnBox);
 makeDraggable(enBox);
+
+// ================= 手機與 iPad 觸控左右滑動翻頁手勢 =================
+let touchStartX = 0, touchStartY = 0;
+stageEl.addEventListener('touchstart', (e) => {
+  if (isCardDragging || e.touches.length !== 1) return;
+  touchStartX = e.touches[0].clientX;
+  touchStartY = e.touches[0].clientY;
+}, { passive: true });
+
+stageEl.addEventListener('touchend', (e) => {
+  if (isCardDragging || e.changedTouches.length !== 1) return;
+  const dx = e.changedTouches[0].clientX - touchStartX;
+  const dy = e.changedTouches[0].clientY - touchStartY;
+  // 水平滑動距離大於 55px 且明顯大於垂直捲動距離時觸發翻頁
+  if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+    if (dx < 0) nextPage();
+    else prevPage();
+  }
+}, { passive: true });
 
 document.addEventListener('keydown', (e) => {
   if (e.key === 'ArrowRight') nextPage();
