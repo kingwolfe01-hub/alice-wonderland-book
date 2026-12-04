@@ -1,0 +1,1361 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>DEMO｜愛麗絲夢遊仙境：英語闖關互動繪本（第一課試玩版）</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin:0;
+    background:#0f172a;
+    color:#fff;
+    font-family:"Microsoft JhengHei","PingFang TC",sans-serif;
+    display:flex;
+    flex-direction:column;
+    height:100vh;
+    height:100dvh;
+    overflow:hidden;
+    user-select:none;
+    padding-top:env(safe-area-inset-top);
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+
+  /* ================= 頂部導覽與學生狀態列 ================= */
+  .topbar {
+    min-height:50px;
+    background:#1e293b;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:6px 14px;
+    border-bottom:1px solid #334155;
+    font-size:13px;
+    gap:8px;
+    flex-shrink:0;
+    z-index:30;
+  }
+  .student-pill {
+    display:flex;
+    align-items:center;
+    gap:6px;
+    background:#0f172a;
+    border:1px solid #38bdf8;
+    padding:4px 10px;
+    border-radius:99px;
+    font-weight:bold;
+    color:#7dd3fc;
+    cursor:pointer;
+    white-space:nowrap;
+  }
+  .score-pill {
+    display:flex;
+    align-items:center;
+    gap:8px;
+    background:#1e1b4b;
+    border:1px solid #818cf8;
+    padding:4px 10px;
+    border-radius:99px;
+    font-weight:bold;
+    color:#fde047;
+    white-space:nowrap;
+  }
+  .top-actions { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+  .mini-btn {
+    background:#475569;
+    color:#fff;
+    border:none;
+    padding:6px 10px;
+    border-radius:8px;
+    cursor:pointer;
+    font-size:12px;
+    font-weight:bold;
+    white-space:nowrap;
+    transition:all 0.15s;
+  }
+  .mini-btn.on { background:#0284c7; color:#fff; }
+  .mini-btn.teacher-on { background:#9333ea; color:#fff; box-shadow:0 0 10px rgba(147,51,234,0.5); }
+  .mini-btn.bgm-on { background:#16a34a; color:#fff; }
+  .mini-btn.off { background:#334155; color:#94a3b8; }
+
+  /* ================= 主舞台區 ================= */
+  .stage {
+    position:relative;
+    flex:1;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    background:#020617;
+    overflow:hidden;
+  }
+  .canvas-wrap {
+    position:relative;
+    width:100%;
+    height:100%;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+  }
+  .img-wrap {
+    position:relative;
+    width:100%;
+    height:100%;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+  }
+  .stage img, .stage video {
+    max-width:100%;
+    max-height:100%;
+    width:auto;
+    height:auto;
+    object-fit:contain;
+    box-shadow:0 10px 40px rgba(0,0,0,0.6);
+  }
+
+  /* ================= 封面標題 ================= */
+  .cover-overlay {
+    position:absolute;
+    top:4%;
+    left:50%;
+    transform:translateX(-50%);
+    width:min(90%, 820px);
+    text-align:center;
+    padding:16px 24px 20px;
+    border-radius:24px;
+    background:radial-gradient(ellipse at center, rgba(255,252,242,0.92) 0%, rgba(255,252,242,0.55) 75%, rgba(255,252,242,0) 100%);
+    z-index:25;
+    display:none;
+    flex-direction:column;
+    align-items:center;
+    gap:6px;
+  }
+  .cover-overlay.show { display:flex; }
+  .cover-badge {
+    background:#78350f;
+    color:#fef3c7;
+    font-size:13px;
+    font-weight:bold;
+    padding:4px 14px;
+    border-radius:99px;
+  }
+  .cover-title {
+    margin:2px 0 0;
+    font-family:"DFKai-SB","BiauKai","標楷體","Noto Serif TC",serif;
+    font-size:clamp(28px, 3.8vw, 50px);
+    font-weight:900;
+    color:#451a03;
+    letter-spacing:3px;
+    text-shadow: 0 2px 0 #fff, 0 0 14px rgba(255,255,255,0.95);
+    line-height:1.15;
+  }
+  .cover-subtitle {
+    font-size:clamp(16px, 2vw, 25px);
+    font-weight:800;
+    color:#9a3412;
+    text-shadow: 0 1px 0 #fff;
+  }
+  .cover-start-btn {
+    margin-top:8px;
+    background:linear-gradient(135deg, #d97706, #b45309);
+    color:#fff;
+    border:2px solid #fef3c7;
+    padding:10px 28px;
+    border-radius:99px;
+    font-size:17px;
+    font-weight:bold;
+    cursor:pointer;
+    box-shadow:0 6px 18px rgba(180,83,9,0.45);
+  }
+
+  /* ================= 閱讀與闖關互動層 ================= */
+  .cards-layer {
+    position:absolute;
+    inset:0;
+    pointer-events:none;
+    z-index:20;
+  }
+
+  /* 卡片 A：英語優先故事敘述框（含按需中文鷹架） */
+  .story-box {
+    position:absolute;
+    top:16px;
+    left:20px;
+    pointer-events:auto;
+    width:min(44%, 520px);
+    background:rgba(255, 255, 255, 0.86);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color:#0f172a;
+    padding:14px 18px;
+    border-radius:16px;
+    box-shadow:0 10px 28px rgba(0,0,0,0.28);
+    border:2px solid #38bdf8;
+    z-index:21;
+  }
+  .story-box.hidden { display:none; }
+  .box-header {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:6px;
+    gap:8px;
+  }
+  .lesson-tag { font-size:12px; font-weight:bold; color:#0284c7; }
+  .story-actions { display:flex; gap:6px; }
+  .pill-action {
+    border:none;
+    border-radius:99px;
+    padding:4px 10px;
+    font-size:12px;
+    font-weight:bold;
+    cursor:pointer;
+  }
+  .btn-tts { background:#0284c7; color:#fff; }
+  .btn-cn-help { background:#fef3c7; color:#92400e; border:1px solid #f59e0b; }
+  .btn-cn-help.active { background:#f59e0b; color:#fff; }
+  .story-en-text {
+    font-family:"Comic Sans MS","Trebuchet MS","Segoe UI",sans-serif;
+    font-size:clamp(17px, 1.55vw, 21px);
+    font-weight:800;
+    line-height:1.45;
+    color:#0f172a;
+    margin:0;
+  }
+  .story-cn-scaffold {
+    margin-top:8px;
+    padding-top:8px;
+    border-top:1px dashed #cbd5e1;
+    font-size:14px;
+    line-height:1.55;
+    color:#334155;
+    display:none;
+  }
+  .story-cn-scaffold.show { display:block; }
+
+  /* ================= 畫面中央：A–M 字母魔法鎖小遊戲卡片 ================= */
+  .game-card {
+    position:absolute;
+    top:50%;
+    left:50%;
+    transform:translate(-50%, -50%);
+    pointer-events:auto;
+    width:min(92%, 460px);
+    background:rgba(255, 251, 235, 0.96);
+    backdrop-filter: blur(10px);
+    color:#1e293b;
+    padding:16px 20px;
+    border-radius:20px;
+    box-shadow:0 16px 40px rgba(0,0,0,0.45);
+    border:3px solid #f59e0b;
+    text-align:center;
+    z-index:26;
+    transition:all 0.25s ease;
+  }
+  .game-card.passed {
+    border-color:#22c55e;
+    background:rgba(240, 253, 244, 0.95);
+  }
+  .game-card.hidden { display:none; }
+  .game-badge {
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    background:#fef3c7;
+    color:#b45309;
+    font-size:12px;
+    font-weight:bold;
+    padding:3px 12px;
+    border-radius:99px;
+    margin-bottom:6px;
+  }
+  .game-card.passed .game-badge {
+    background:#dcfce7;
+    color:#15803d;
+  }
+  .game-prompt {
+    font-size:15px;
+    font-weight:bold;
+    color:#1e293b;
+    margin:4px 0 10px;
+    line-height:1.45;
+  }
+  .game-listen-btn {
+    background:#f59e0b;
+    color:#fff;
+    border:none;
+    border-radius:99px;
+    padding:6px 16px;
+    font-size:14px;
+    font-weight:bold;
+    cursor:pointer;
+    margin-bottom:12px;
+    box-shadow:0 3px 10px rgba(245,158,11,0.35);
+  }
+  .game-options {
+    display:grid;
+    grid-template-columns:repeat(2, 1fr);
+    gap:10px;
+  }
+  .opt-btn {
+    background:#fff;
+    border:2px solid #cbd5e1;
+    border-radius:12px;
+    padding:10px 8px;
+    font-family:"Comic Sans MS","Segoe UI",sans-serif;
+    font-size:20px;
+    font-weight:900;
+    color:#0f172a;
+    cursor:pointer;
+    transition:all 0.15s;
+  }
+  .opt-btn:hover { border-color:#f59e0b; background:#fffbeb; transform:translateY(-1px); }
+  .opt-btn.correct { background:#22c55e; border-color:#16a34a; color:#fff; }
+  .opt-btn.wrong { background:#fee2e2; border-color:#ef4444; color:#b91c1c; animation:shake 0.3s; }
+  .game-feedback {
+    margin-top:10px;
+    font-size:14px;
+    font-weight:bold;
+    min-height:20px;
+  }
+  @keyframes shake {
+    0%,100% { transform:translateX(0); }
+    25% { transform:translateX(-5px); }
+    75% { transform:translateX(5px); }
+  }
+
+  /* ================= 卡片 B：右下角生活用語 ＋ AI 口說跟讀辨識 ================= */
+  .en-box {
+    position:absolute;
+    bottom:16px;
+    right:20px;
+    pointer-events:auto;
+    width:min(46%, 540px);
+    background:rgba(255, 248, 246, 0.90);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color:#991b1b;
+    padding:12px 18px;
+    border-radius:18px;
+    box-shadow:0 10px 28px rgba(153, 27, 27, 0.25);
+    border:2.5px solid #fca5a5;
+    z-index:22;
+  }
+  .en-box.hidden { display:none; }
+  .en-header {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    margin-bottom:6px;
+    flex-wrap:wrap;
+  }
+  .en-badge { font-size:11px; font-weight:bold; background:#fee2e2; color:#b91c1c; padding:3px 9px; border-radius:99px; }
+  .en-btns { display:flex; gap:6px; }
+  .en-speak-mini {
+    background:#ea580c;
+    color:#fff;
+    border:none;
+    border-radius:99px;
+    padding:4px 11px;
+    font-size:12px;
+    font-weight:bold;
+    cursor:pointer;
+  }
+  .en-mic-btn {
+    background:#2563eb;
+    color:#fff;
+    border:none;
+    border-radius:99px;
+    padding:4px 12px;
+    font-size:12px;
+    font-weight:bold;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    gap:4px;
+  }
+  .en-mic-btn.recording {
+    background:#dc2626;
+    animation:pulse 1s infinite;
+  }
+  @keyframes pulse {
+    0%,100% { box-shadow:0 0 0 0 rgba(220,38,38,0.6); }
+    50% { box-shadow:0 0 0 8px rgba(220,38,38,0); }
+  }
+  .dialogue-en-pure {
+    font-family:"Comic Sans MS","Trebuchet MS","Segoe UI",sans-serif;
+    font-size:clamp(21px, 2.1vw, 29px);
+    font-weight:900;
+    color:#b91c1c;
+    white-space:pre-line;
+    line-height:1.35;
+  }
+  .speech-result {
+    margin-top:8px;
+    padding:6px 10px;
+    border-radius:10px;
+    background:#f1f5f9;
+    color:#1e293b;
+    font-size:13px;
+    font-weight:bold;
+    display:none;
+  }
+  .speech-result.show { display:block; }
+
+  /* ================= 第 8 頁結算成績單按鈕 ================= */
+  .report-banner {
+    margin-top:10px;
+    padding-top:10px;
+    border-top:1px dashed #f59e0b;
+    display:none;
+    justify-content:center;
+    gap:8px;
+  }
+  .report-banner.show { display:flex; }
+
+  /* ================= 底部控制列 ================= */
+  .controls {
+    min-height:64px;
+    background:#1e293b;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    gap:10px;
+    padding:8px 14px;
+    border-top:1px solid #334155;
+    flex-shrink:0;
+    z-index:30;
+  }
+  button.ctrl {
+    padding:10px 16px;
+    border:none;
+    border-radius:10px;
+    font-size:14px;
+    font-weight:bold;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    gap:6px;
+    white-space:nowrap;
+  }
+  .btn-nav { background:#334155; color:#fff; }
+  .btn-nav.locked {
+    background:#1e293b;
+    color:#64748b;
+    border:1px dashed #475569;
+    cursor:not-allowed;
+  }
+  .btn-nav.unlocked {
+    background:#16a34a;
+    color:#fff;
+    box-shadow:0 0 12px rgba(22,163,74,0.5);
+  }
+  .btn-cn { background:#0284c7; color:#fff; }
+  .btn-en { background:#ea580c; color:#fff; }
+  .btn-open { background:#d97706; color:#fff; }
+  #pageIndicator { min-width:58px; text-align:center; font-weight:bold; font-size:14px; color:#e2e8f0; }
+
+  /* ================= 彈出視窗：學生登入 / 斷點續玩 / 成績單 ================= */
+  .modal-backdrop {
+    position:fixed;
+    inset:0;
+    background:rgba(2, 6, 23, 0.8);
+    backdrop-filter:blur(4px);
+    display:none;
+    justify-content:center;
+    align-items:center;
+    z-index:100;
+    padding:16px;
+  }
+  .modal-backdrop.show { display:flex; }
+  .modal-box {
+    background:#1e293b;
+    border:2px solid #38bdf8;
+    border-radius:20px;
+    padding:22px 24px;
+    width:min(94%, 440px);
+    color:#f8fafc;
+    box-shadow:0 20px 50px rgba(0,0,0,0.6);
+  }
+  .modal-box h3 { margin:0 0 10px; color:#38bdf8; font-size:20px; }
+  .modal-box p { margin:0 0 14px; font-size:14px; color:#cbd5e1; line-height:1.5; }
+  .form-row { display:flex; gap:8px; margin-bottom:12px; }
+  .form-input {
+    flex:1;
+    padding:10px 12px;
+    border-radius:10px;
+    border:1px solid #475569;
+    background:#0f172a;
+    color:#fff;
+    font-size:15px;
+  }
+  .modal-btns { display:flex; gap:8px; justify-content:flex-end; margin-top:14px; }
+
+  /* ================= 手機與 iPad 直式自適應 ================= */
+  @media (max-width: 820px), (orientation: portrait) {
+    .topbar { flex-wrap:wrap; padding:6px 10px; }
+    .stage:not(.is-cover-stage) { align-items:flex-start; overflow-y:auto; }
+    .stage:not(.is-cover-stage) .canvas-wrap {
+      flex-direction:column;
+      height:auto;
+      min-height:100%;
+      padding-bottom:16px;
+    }
+    .stage:not(.is-cover-stage) .img-wrap {
+      height:auto;
+      max-height:38vh;
+      flex-shrink:0;
+    }
+    .stage:not(.is-cover-stage) .img-wrap img { max-height:38vh; }
+    .stage:not(.is-cover-stage) .cards-layer {
+      position:static;
+      width:100%;
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+      padding:10px 12px;
+      pointer-events:auto;
+    }
+    .story-box, .game-card, .en-box {
+      position:static !important;
+      transform:none !important;
+      width:100% !important;
+      max-width:100% !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div style="display:flex;gap:6px;align-items:center;">
+    <div class="student-pill" onclick="openLoginModal()">🧒 <span id="studentLabel">訪客冒險家 (點此登入)</span></div>
+    <div class="score-pill">🔑 <span id="keyCount">0</span>/7 &nbsp;⭐ <span id="starCount">0</span></div>
+  </div>
+  <div class="top-actions">
+    <button class="mini-btn bgm-on" id="bgmToggleBtn" onclick="toggleBgm()">🎵 音樂：開</button>
+    <button class="mini-btn off" id="teacherToggleBtn" onclick="toggleTeacherMode()">👩‍🏫 教師模式：關</button>
+    <button class="mini-btn on" onclick="openReportModal()">📊 學習紀錄</button>
+  </div>
+</div>
+
+<div class="stage is-cover-stage" id="stage">
+  <div class="canvas-wrap">
+    <div class="img-wrap">
+      <img id="pageImg" src="" alt="繪本插圖">
+      <video id="coverVideo" src="images/cover.mp4" poster="images/cover.png" autoplay loop muted playsinline preload="auto" style="display:none;"></video>
+    </div>
+
+    <!-- 封面標題 -->
+    <div class="cover-overlay show" id="coverOverlay">
+      <span class="cover-badge">DEMO 試玩版｜小一英語 (Aa–Dd) × SEL 雙語互動繪本</span>
+      <h1 class="cover-title">愛麗絲夢遊仙境</h1>
+      <div class="cover-subtitle">第一課：兔子洞與字母魔法鎖</div>
+      <button class="cover-start-btn" onclick="handleStartClick()">✨ 開始英語闖關冒險 ▶</button>
+    </div>
+
+    <!-- 內頁三層互動卡片 -->
+    <div class="cards-layer" id="cardsLayer">
+      <!-- 1. 英語優先故事框（旁附中文翻譯按鈕） -->
+      <div class="story-box hidden" id="storyBox">
+        <div class="box-header">
+          <span class="lesson-tag" id="pageTag"></span>
+          <div class="story-actions">
+            <button class="pill-action btn-tts" onclick="speakEnglish(pages[idx].Story_EN)">🔊 聽英文故事</button>
+            <button class="pill-action btn-cn-help" id="cnScaffoldBtn" onclick="toggleCnScaffold()">📖 中文輔助</button>
+          </div>
+        </div>
+        <p class="story-en-text" id="storyEn"></p>
+        <div class="story-cn-scaffold" id="storyCnScaffold"></div>
+      </div>
+
+      <!-- 2. 畫面中央：A–M 字母魔法鎖小遊戲 -->
+      <div class="game-card hidden" id="gameCard">
+        <div class="game-badge" id="gameBadge">🔒 字母魔法鎖：完成任務解鎖下一頁</div>
+        <div class="game-prompt" id="gamePrompt"></div>
+        <button class="game-listen-btn" id="gameListenBtn" onclick="playGamePromptAudio()">🔊 聽字母發音提示</button>
+        <div class="game-options" id="gameOptions"></div>
+        <div class="game-feedback" id="gameFeedback"></div>
+      </div>
+
+      <!-- 3. 右下角：生活用語 ＋ AI 口說跟讀辨識 -->
+      <div class="en-box hidden" id="enBox">
+        <div class="en-header">
+          <span class="en-badge" id="roleBadge">Life English</span>
+          <div class="en-btns">
+            <button class="en-speak-mini" onclick="playDialogueAudio()">🔊 聽示範</button>
+            <button class="en-mic-btn" id="micBtn" onclick="startSpeechPractice()">🎤 口說跟讀</button>
+          </div>
+        </div>
+        <div class="dialogue-en-pure" id="dialogueEn"></div>
+        <div class="speech-result" id="speechResult"></div>
+        <div class="report-banner" id="reportBanner">
+          <button class="mini-btn on" onclick="openReportModal()">🏆 查看闖關成績單</button>
+          <button class="mini-btn bgm-on" onclick="exportCSV()">📥 下載學習紀錄 CSV</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="controls">
+  <button class="ctrl btn-nav" id="prevBtn" onclick="prevPage()">◀ 上一頁</button>
+  <button class="ctrl btn-cn" id="cnBtn" onclick="playCnAudio()">🔊 聽中文故事</button>
+  <button class="ctrl btn-en" id="enBtn" onclick="playDialogueAudio()">🗣️ 聽生活英語</button>
+  <button class="ctrl btn-open" id="openBookBtn" onclick="handleStartClick()" style="display:none;">📖 進入第一課闖關</button>
+  <span id="pageIndicator"></span>
+  <button class="ctrl btn-nav locked" id="nextBtn" onclick="handleNextClick()">🔒 過關解鎖下一頁 ▶</button>
+</div>
+
+<!-- 彈窗 1：學生姓名登入 / 斷點續玩提示 -->
+<div class="modal-backdrop" id="loginModal">
+  <div class="modal-box">
+    <h3>🎒 小小冒險家報到</h3>
+    <p>輸入班級座號與姓名，系統會自動幫你記錄「字母過關鑰匙」與「口說星星」，下次打開可以接著玩喔！</p>
+    <div class="form-row">
+      <input type="text" id="inputClassNo" class="form-input" placeholder="例如：101-05" maxlength="12">
+      <input type="text" id="inputStudentName" class="form-input" placeholder="輸入姓名 (如：王小明)" maxlength="12">
+    </div>
+    <div id="resumeNotice" style="display:none;background:#0f172a;border:1px solid #22c55e;padding:10px;border-radius:10px;margin-bottom:10px;font-size:13px;color:#86efac;"></div>
+    <div class="modal-btns">
+      <button class="mini-btn off" onclick="closeModal('loginModal')">先以訪客試玩</button>
+      <button class="mini-btn bgm-on" id="resumeBtn" style="display:none;" onclick="saveStudentAndResume()">▶ 接續上次進度</button>
+      <button class="mini-btn on" onclick="saveStudentAndStart()">✨ 儲存並開始</button>
+    </div>
+  </div>
+</div>
+
+<!-- 彈窗 2：學習歷程與成績單 -->
+<div class="modal-backdrop" id="reportModal">
+  <div class="modal-box" style="width:min(95%, 520px);">
+    <h3>📊 個人英語闖關學習單</h3>
+    <div id="reportContent" style="max-height:52vh;overflow-y:auto;font-size:13px;line-height:1.6;"></div>
+    <div class="modal-btns">
+      <button class="mini-btn off" style="background:#991b1b;color:#fecaca;" onclick="resetProgress()">🗑️ 清除重玩</button>
+      <button class="mini-btn bgm-on" onclick="exportCSV()">📥 匯出 CSV</button>
+      <button class="mini-btn on" onclick="closeModal('reportModal')">關閉</button>
+    </div>
+  </div>
+</div>
+
+<audio id="voicePlayer"></audio>
+<audio id="bgmPlayer" loop></audio>
+
+<script>
+const pages = [
+  {
+    "Page_ID": "COVER",
+    "Lesson_No": 0,
+    "Page_Title": "繪本封面",
+    "Story_EN": "",
+    "Story_CN": "",
+    "Dialogue_EN_Pure": "",
+    "Role": "Cover",
+    "Audio_CN_Filename": "",
+    "Audio_EN_Filename": "",
+    "Image_Filename": "cover.png",
+    "Game": null
+  },
+  {
+    "Page_ID": "L1_P01",
+    "Lesson_No": 1,
+    "Page_Title": "河邊的午後與白兔先生",
+    "Story_EN": "It is a sunny afternoon. Alice sits under a big tree. A white rabbit runs by with a gold watch!",
+    "Story_CN": "太陽暖洋洋的午後，愛麗絲坐在河邊的大樹下。突然，一隻穿著紅色背心的白兔先生拿著金懷錶衝了出來！",
+    "Dialogue_EN_Pure": "\"Hurry up! I'm late!\"",
+    "Role": "White Rabbit",
+    "Audio_CN_Filename": "L1_P01_CN.mp3",
+    "Audio_EN_Filename": "L1_P01_EN.mp3",
+    "Image_Filename": "L1_P01.png",
+    "Game": {
+      "type": "listen_letter",
+      "letter": "A",
+      "word": "Alice / Apple",
+      "prompt_cn": "聽聽看白兔先生喊出的第一個字母音！請選出正確的大小寫字母：",
+      "speak_text": "A... a... Apple... Alice",
+      "options": [
+        "Aa",
+        "Bb",
+        "Cc",
+        "Dd"
+      ],
+      "answer": "Aa"
+    }
+  },
+  {
+    "Page_ID": "L1_P02",
+    "Lesson_No": 1,
+    "Page_Title": "跳進神奇的兔子洞",
+    "Story_EN": "Alice stands up and follows the White Rabbit. She sees a big hole under the tree and jumps in!",
+    "Story_CN": "愛麗絲覺得好新奇，馬上站起來跟著白兔先生跑過草地，發現樹根下有個大兔子洞，也跟著跳了進去！",
+    "Dialogue_EN_Pure": "\"Wait for me!\"",
+    "Role": "Alice",
+    "Audio_CN_Filename": "L1_P02_CN.mp3",
+    "Audio_EN_Filename": "L1_P02_EN.mp3",
+    "Image_Filename": "L1_P02.png",
+    "Game": {
+      "type": "match_case",
+      "letter": "B",
+      "word": "Bag / Bear",
+      "prompt_cn": "愛麗絲背著小書包（Bag）去冒險！請幫大寫字母「B」找到它的小寫雙胞胎：",
+      "speak_text": "Big B... little b... Bag",
+      "target": "B",
+      "options": [
+        "d",
+        "p",
+        "b",
+        "q"
+      ],
+      "answer": "b"
+    }
+  },
+  {
+    "Page_ID": "L1_P03",
+    "Lesson_No": 1,
+    "Page_Title": "跌落在落葉堆裡",
+    "Story_EN": "Bump! Alice lands safely on soft leaves. The White Rabbit brings his first-aid box to check on her.",
+    "Story_CN": "「砰！」愛麗絲安全地跌落在軟綿綿的枯葉堆上。白兔先生趕緊背著小醫藥箱跑回來，關心她有沒有受傷。",
+    "Dialogue_EN_Pure": "\"Are you okay?\"\n\"I'm okay. Thank you.\"",
+    "Role": "White Rabbit & Alice",
+    "Audio_CN_Filename": "L1_P03_CN.mp3",
+    "Audio_EN_Filename": "L1_P03_EN.mp3",
+    "Image_Filename": "L1_P03.png",
+    "Game": {
+      "type": "phonics_word",
+      "letter": "C",
+      "word": "Care / Cat",
+      "prompt_cn": "白兔先生很關心（Care）朋友！哪一個單字的開頭字母是「Cc」呢？",
+      "speak_text": "C... c... Cat",
+      "options": [
+        "🐱 Cat",
+        "🍎 Apple",
+        "🐻 Bear",
+        "🐶 Dog"
+      ],
+      "answer": "🐱 Cat"
+    }
+  },
+  {
+    "Page_ID": "L1_P04",
+    "Lesson_No": 1,
+    "Page_Title": "神秘的小桌子與玻璃瓶",
+    "Story_EN": "Alice walks into a long hall. On a small glass table, she sees a gold key and a purple bottle.",
+    "Story_CN": "愛麗絲走進長長的大廳，看到玻璃小桌上放著一把金鑰匙，還有一瓶沒有寫清楚成分的紫色神秘飲料。",
+    "Dialogue_EN_Pure": "\"What is this?\"",
+    "Role": "Alice",
+    "Audio_CN_Filename": "L1_P04_CN.mp3",
+    "Audio_EN_Filename": "L1_P04_EN.mp3",
+    "Image_Filename": "L1_P04.png",
+    "Game": {
+      "type": "listen_letter",
+      "letter": "D",
+      "word": "Drink / Door",
+      "prompt_cn": "桌上有一瓶飲料（Drink）和一扇小門（Door）！聽聽看，這是哪一個字母的發音？",
+      "speak_text": "D... d... Drink... Door",
+      "options": [
+        "Aa",
+        "Bb",
+        "Cc",
+        "Dd"
+      ],
+      "answer": "Dd"
+    }
+  },
+  {
+    "Page_ID": "L1_P05",
+    "Lesson_No": 1,
+    "Page_Title": "愛麗絲的選擇時刻",
+    "Story_EN": "Alice is very thirsty. She looks at the purple bottle and stops to think carefully.",
+    "Story_CN": "愛麗絲覺得嘴巴好渴，看著桌上的紫色神秘飲料，她停下來想一想：來路不明的飲料可以隨便喝嗎？",
+    "Dialogue_EN_Pure": "\"Drink it, or wait?\"",
+    "Role": "Alice",
+    "Audio_CN_Filename": "L1_P05_CN.mp3",
+    "Audio_EN_Filename": "L1_P05_EN.mp3",
+    "Image_Filename": "L1_P05.png",
+    "Game": {
+      "type": "match_case",
+      "letter": "A",
+      "word": "Ask / Alice",
+      "prompt_cn": "遇到不確定的東西要先問大人（Ask）！請幫小寫「a」找出它的大寫夥伴：",
+      "speak_text": "Little a... Big A... Ask",
+      "target": "a",
+      "options": [
+        "C",
+        "D",
+        "A",
+        "B"
+      ],
+      "answer": "A"
+    }
+  },
+  {
+    "Page_ID": "L1_P06",
+    "Lesson_No": 1,
+    "Page_Title": "選擇 A 與選擇 B 的結果",
+    "Story_EN": "Unknown drinks are unsafe! Alice drinks clean water from her own bottle and stays healthy and strong.",
+    "Story_CN": "不亂喝來路不明的飲料！愛麗絲選擇喝自己水壺裡的白開水，保持健康又剛好的身高！",
+    "Dialogue_EN_Pure": "\"Drink water! Be safe!\"",
+    "Role": "Alice",
+    "Audio_CN_Filename": "L1_P06_CN.mp3",
+    "Audio_EN_Filename": "L1_P06_EN.mp3",
+    "Image_Filename": "L1_P06.png",
+    "Game": {
+      "type": "phonics_word",
+      "letter": "D",
+      "word": "Drink water",
+      "prompt_cn": "多喝水（Drink water）最健康！請選出開頭是「Dd」的圖案：",
+      "speak_text": "D... d... Dog... Drink",
+      "options": [
+        "🐶 Dog",
+        "🐱 Cat",
+        "🐻 Bear",
+        "🍎 Apple"
+      ],
+      "answer": "🐶 Dog"
+    }
+  },
+  {
+    "Page_ID": "L1_P07",
+    "Lesson_No": 1,
+    "Page_Title": "準時出發去冒險",
+    "Story_EN": "Alice uses the gold key to open the little door. The White Rabbit smiles and waves. Let's go!",
+    "Story_CN": "愛麗絲拿起金鑰匙打開小門，白兔先生看到她平安又有精神，開心地揮揮手準備一起出發去冒險囉！",
+    "Dialogue_EN_Pure": "\"Good job! Let's go!\"\n\"Let's go!\"",
+    "Role": "White Rabbit & Alice",
+    "Audio_CN_Filename": "L1_P07_CN.mp3",
+    "Audio_EN_Filename": "L1_P07_EN.mp3",
+    "Image_Filename": "L1_P07.png",
+    "Game": {
+      "type": "listen_letter",
+      "letter": "C",
+      "word": "Clock / Cat",
+      "prompt_cn": "白兔先生提醒我們看時鐘（Clock）準時出發！聽音辨識這是哪個字母？",
+      "speak_text": "C... c... Clock",
+      "options": [
+        "Aa",
+        "Bb",
+        "Cc",
+        "Dd"
+      ],
+      "answer": "Cc"
+    }
+  },
+  {
+    "Page_ID": "L1_P08",
+    "Lesson_No": 1,
+    "Page_Title": "第一課健康與字母總複習",
+    "Story_EN": "Great job! You finished Lesson 1! You learned Aa, Bb, Cc, Dd and how to stay safe and drink water.",
+    "Story_CN": "第一關挑戰成功！你已經完成 Aa～Dd 字母闖關，也學會了跌倒檢查傷口、多喝白開水與準時的好習慣！",
+    "Dialogue_EN_Pure": "\"Are you okay?\"\n\"I'm okay. Thank you.\"\n\"Drink water!\"",
+    "Role": "Narrator",
+    "Audio_CN_Filename": "L1_P08_CN.mp3",
+    "Audio_EN_Filename": "L1_P08_EN.mp3",
+    "Image_Filename": "L1_P08.png",
+    "Game": null
+  }
+];
+
+// ================= 狀態與 localStorage 學習歷程管理 =================
+const STORAGE_KEY = 'alice_wonderland_demo_v1';
+let state = {
+  studentId: '訪客',
+  studentName: '冒險家',
+  lastPageIdx: 0,
+  passedGames: {},   // e.g. { "L1_P01": { attempts: 1, letter: "A", passedAt: "..." } }
+  speechStars: {},   // e.g. { "L1_P01": { stars: 3, said: "hurry up i'm late" } }
+  logs: []
+};
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      state = Object.assign(state, parsed);
+    }
+  } catch (e) {}
+  updateHeaderBadges();
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {}
+  updateHeaderBadges();
+}
+
+function updateHeaderBadges() {
+  const label = state.studentId === '訪客' ? '訪客冒險家 (點此登入)' : `${state.studentId} ${state.studentName}`;
+  document.getElementById('studentLabel').innerText = label;
+  document.getElementById('keyCount').innerText = Object.keys(state.passedGames).length;
+  let totalStars = 0;
+  Object.values(state.speechStars).forEach(s => totalStars += (s.stars || 0));
+  document.getElementById('starCount').innerText = totalStars;
+}
+
+let idx = 0;
+let showCnScaffold = false; // 英語優先：預設關閉中文，需學生主動點開
+let teacherMode = false;
+let bgmEnabled = true;
+
+const stageEl = document.getElementById('stage');
+const storyBox = document.getElementById('storyBox');
+const gameCard = document.getElementById('gameCard');
+const enBox = document.getElementById('enBox');
+const coverOverlay = document.getElementById('coverOverlay');
+const voicePlayer = document.getElementById('voicePlayer');
+const bgmPlayer = document.getElementById('bgmPlayer');
+
+// ================= 內建 SVG 情境插圖備援 (若單獨開啟 Demo HTML 沒有外部圖片時自動顯示) =================
+function buildFallbackSvg(p) {
+  const title = encodeURIComponent(p.Page_Title);
+  const pid = encodeURIComponent(p.Page_ID);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+    <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fef3c7"/><stop offset="100%" stop-color="#d9f99d"/></linearGradient></defs>
+    <rect width="1280" height="720" fill="url(#g)"/>
+    <circle cx="200" cy="140" r="70" fill="#fde047" opacity="0.6"/>
+    <text x="640" y="340" font-family="sans-serif" font-size="36" font-weight="bold" fill="#78350f" text-anchor="middle">${pid} - ${title}</text>
+    <text x="640" y="395" font-family="sans-serif" font-size="22" fill="#57534e" text-anchor="middle">（將此 Demo 放入繪本資料夾即可顯示完整水彩插圖）</text>
+  </svg>`;
+  return 'data:image/svg+xml;utf8,' + svg;
+}
+
+// ================= 語音合成 (英文故事 + 字母發音) 與 MP3 播放 =================
+function speakEnglish(text, rate = 0.88) {
+  if (!('speechSynthesis' in window)) return;
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = 'en-US';
+  utter.rate = rate;
+  utter.pitch = 1.08;
+  if (bgmEnabled && !bgmPlayer.paused) bgmPlayer.volume = 0.04;
+  utter.onend = () => { if (bgmEnabled) bgmPlayer.volume = 0.22; };
+  window.speechSynthesis.speak(utter);
+}
+
+function playDialogueAudio() {
+  const p = pages[idx];
+  if (!p.Audio_EN_Filename) return;
+  voicePlayer.src = 'audio/' + p.Audio_EN_Filename;
+  voicePlayer.onerror = () => {
+    // 若無外部 MP3，自動用英文語音朗讀對話
+    speakEnglish(p.Dialogue_EN_Pure.replace(/"/g, ''), 0.85);
+  };
+  if (bgmEnabled && !bgmPlayer.paused) bgmPlayer.volume = 0.04;
+  voicePlayer.play().catch(() => speakEnglish(p.Dialogue_EN_Pure.replace(/"/g, ''), 0.85));
+}
+
+function playCnAudio() {
+  const p = pages[idx];
+  if (!p.Audio_CN_Filename) return;
+  voicePlayer.src = 'audio/' + p.Audio_CN_Filename;
+  if (bgmEnabled && !bgmPlayer.paused) bgmPlayer.volume = 0.04;
+  voicePlayer.play().catch(() => {});
+}
+
+voicePlayer.addEventListener('ended', () => { if (bgmEnabled) bgmPlayer.volume = 0.22; });
+
+function toggleBgm() {
+  bgmEnabled = !bgmEnabled;
+  const btn = document.getElementById('bgmToggleBtn');
+  if (bgmEnabled) {
+    btn.innerText = '🎵 音樂：開';
+    btn.className = 'mini-btn bgm-on';
+    bgmPlayer.src = idx === 0 ? 'audio/bgm_cover.mp3' : 'audio/bgm_L1.mp3';
+    bgmPlayer.volume = 0.22;
+    bgmPlayer.play().catch(() => {});
+  } else {
+    btn.innerText = '🎵 音樂：關';
+    btn.className = 'mini-btn off';
+    bgmPlayer.pause();
+  }
+}
+
+function toggleTeacherMode() {
+  teacherMode = !teacherMode;
+  const btn = document.getElementById('teacherToggleBtn');
+  btn.innerText = teacherMode ? '👩‍🏫 教師模式：開' : '👩‍🏫 教師模式：關';
+  btn.className = teacherMode ? 'mini-btn teacher-on' : 'mini-btn off';
+  updateNextButtonState();
+}
+
+function toggleCnScaffold() {
+  showCnScaffold = !showCnScaffold;
+  const el = document.getElementById('storyCnScaffold');
+  const btn = document.getElementById('cnScaffoldBtn');
+  el.classList.toggle('show', showCnScaffold);
+  btn.classList.toggle('active', showCnScaffold);
+  btn.innerText = showCnScaffold ? '📖 隱藏中文' : '📖 中文輔助';
+}
+
+// ================= A–M 字母魔法鎖小遊戲引擎 =================
+let currentAttempts = 0;
+
+function renderGame(p) {
+  if (!p.Game) {
+    gameCard.classList.add('hidden');
+    return;
+  }
+  gameCard.classList.remove('hidden');
+  currentAttempts = 0;
+  const isPassed = !!state.passedGames[p.Page_ID];
+  gameCard.classList.toggle('passed', isPassed);
+
+  document.getElementById('gameBadge').innerText = isPassed
+    ? `🔓 已解鎖！獲得字母 [${p.Game.letter}] 魔法鑰匙`
+    : `🔒 字母魔法鎖 [${p.Game.letter}]：過關解鎖下一頁`;
+  document.getElementById('gamePrompt').innerText = p.Game.prompt_cn;
+  document.getElementById('gameFeedback').innerText = isPassed ? '✨ 你已經通過這一關囉！可以直接前進下一頁。' : '';
+  document.getElementById('gameFeedback').style.color = '#15803d';
+
+  const optWrap = document.getElementById('gameOptions');
+  optWrap.innerHTML = '';
+  p.Game.options.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.className = 'opt-btn';
+    if (isPassed && opt === p.Game.answer) btn.classList.add('correct');
+    btn.innerText = opt;
+    btn.onclick = () => checkGameAnswer(p, opt, btn);
+    optWrap.appendChild(btn);
+  });
+}
+
+function playGamePromptAudio() {
+  const p = pages[idx];
+  if (p.Game && p.Game.speak_text) {
+    speakEnglish(p.Game.speak_text, 0.8);
+  }
+}
+
+function checkGameAnswer(p, chosen, btnEl) {
+  currentAttempts++;
+  const fb = document.getElementById('gameFeedback');
+  if (chosen === p.Game.answer) {
+    btnEl.classList.add('correct');
+    gameCard.classList.add('passed');
+    document.getElementById('gameBadge').innerText = `🔓 過關成功！獲得字母 [${p.Game.letter}] 鑰匙`;
+    fb.style.color = '#15803d';
+    fb.innerText = `🎉 太棒了！答對了（${p.Game.word}），下一頁已解鎖！`;
+    speakEnglish('Great job! ' + p.Game.letter, 0.95);
+
+    if (!state.passedGames[p.Page_ID]) {
+      state.passedGames[p.Page_ID] = {
+        letter: p.Game.letter,
+        attempts: currentAttempts,
+        time: new Date().toLocaleTimeString()
+      };
+      state.logs.push(`[${new Date().toLocaleTimeString()}] 通過 ${p.Page_ID} 字母 ${p.Game.letter} 關卡 (嘗試 ${currentAttempts} 次)`);
+      saveState();
+    }
+    updateNextButtonState();
+  } else {
+    btnEl.classList.add('wrong');
+    setTimeout(() => btnEl.classList.remove('wrong'), 450);
+    fb.style.color = '#b91c1c';
+    fb.innerText = '💡 再聽一次發音提示，試試看另一個選項喔！';
+    playGamePromptAudio();
+  }
+}
+
+// ================= AI 口說跟讀辨識 (Web Speech API) =================
+function startSpeechPractice() {
+  const p = pages[idx];
+  const resBox = document.getElementById('speechResult');
+  const micBtn = document.getElementById('micBtn');
+  const targetRaw = p.Dialogue_EN_Pure.replace(/"/g, '').replace(/\n/g, ' ');
+
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec) {
+    // 瀏覽器不支援語音辨識時的友善互動模式
+    resBox.classList.add('show');
+    resBox.innerHTML = `🎧 此瀏覽器未開放麥克風辨識，請大聲跟讀：<br><span style="color:#b91c1c;">${targetRaw}</span> <button class="pill-action btn-tts" style="margin-left:6px;" onclick="awardManualStar()">我唸完了 ⭐⭐⭐</button>`;
+    return;
+  }
+
+  const recognition = new SpeechRec();
+  recognition.lang = 'en-US';
+  recognition.interimResults = false;
+  recognition.maxAlternatives = 1;
+
+  micBtn.classList.add('recording');
+  micBtn.innerText = '🔴 請大聲唸...';
+  resBox.classList.add('show');
+  resBox.innerHTML = '🎙️ 正在聆聽你的英語發音...';
+
+  recognition.onresult = (event) => {
+    const transcript = event.results[0][0].transcript;
+    evaluateSpeech(p, targetRaw, transcript);
+  };
+
+  recognition.onerror = (event) => {
+    micBtn.classList.remove('recording');
+    micBtn.innerText = '🎤 口說跟讀';
+    resBox.innerHTML = `⚠️ 沒聽清楚聲音（${event.error}），請靠近麥克風再試一次！`;
+  };
+
+  recognition.onend = () => {
+    micBtn.classList.remove('recording');
+    micBtn.innerText = '🎤 口說跟讀';
+  };
+
+  recognition.start();
+}
+
+function evaluateSpeech(p, targetText, spokenText) {
+  const clean = s => s.toLowerCase().replace(/[^a-z\s']/g, '').trim().split(/\s+/);
+  const targetWords = clean(targetText);
+  const spokenWords = clean(spokenText);
+
+  let matched = 0;
+  const highlighted = targetWords.map(w => {
+    if (spokenWords.includes(w)) {
+      matched++;
+      return `<span style="color:#16a34a;text-decoration:underline;">${w}</span>`;
+    }
+    return `<span style="color:#dc2626;">${w}</span>`;
+  }).join(' ');
+
+  const ratio = targetWords.length ? (matched / targetWords.length) : 0;
+  let stars = 1;
+  let comment = '勇敢開口很棒！再聽一次示範挑戰三顆星！';
+  if (ratio >= 0.8) {
+    stars = 3;
+    comment = '發音超級標準！小小英語演說家！';
+  } else if (ratio >= 0.45) {
+    stars = 2;
+    comment = '很不錯喔！綠色單字都唸對了！';
+  }
+
+  const starIcons = '⭐'.repeat(stars);
+  const resBox = document.getElementById('speechResult');
+  resBox.innerHTML = `${starIcons} ${comment}<br>你唸出：<i>"${spokenText}"</i><br>比對：${highlighted}`;
+
+  const prevStars = state.speechStars[p.Page_ID]?.stars || 0;
+  if (stars >= prevStars) {
+    state.speechStars[p.Page_ID] = { stars, said: spokenText };
+    state.logs.push(`[${new Date().toLocaleTimeString()}] ${p.Page_ID} 口說跟讀獲得 ${stars} 顆星 ("${spokenText}")`);
+    saveState();
+  }
+}
+
+function awardManualStar() {
+  const p = pages[idx];
+  state.speechStars[p.Page_ID] = { stars: 3, said: '(自我跟讀完成)' };
+  saveState();
+  document.getElementById('speechResult').innerHTML = '⭐⭐⭐ 太棒了！已完成本頁英語生活用語跟讀！';
+}
+
+// ================= 頁面渲染與解鎖控管 =================
+function updateNextButtonState() {
+  const p = pages[idx];
+  const nextBtn = document.getElementById('nextBtn');
+  if (idx >= pages.length - 1) {
+    nextBtn.style.display = 'none';
+    return;
+  }
+  nextBtn.style.display = 'flex';
+  const canProceed = teacherMode || !p.Game || !!state.passedGames[p.Page_ID];
+  if (canProceed) {
+    nextBtn.className = 'ctrl btn-nav unlocked';
+    nextBtn.innerText = '下一頁 ▶';
+  } else {
+    nextBtn.className = 'ctrl btn-nav locked';
+    nextBtn.innerText = '🔒 完成中央遊戲解鎖 ▶';
+  }
+}
+
+function render() {
+  const p = pages[idx];
+  const isCover = (p.Lesson_No === 0);
+  voicePlayer.pause();
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+
+  if (idx > 0) {
+    state.lastPageIdx = idx;
+    saveState();
+  }
+
+  stageEl.classList.toggle('is-cover-stage', isCover);
+  const pageImgEl = document.getElementById('pageImg');
+  const coverVideoEl = document.getElementById('coverVideo');
+
+  if (isCover) {
+    pageImgEl.style.display = 'none';
+    coverVideoEl.style.display = 'block';
+    coverVideoEl.onerror = () => {
+      coverVideoEl.style.display = 'none';
+      pageImgEl.style.display = 'block';
+      pageImgEl.src = buildFallbackSvg(p);
+    };
+    coverVideoEl.play().catch(() => {});
+  } else {
+    coverVideoEl.pause();
+    coverVideoEl.style.display = 'none';
+    pageImgEl.style.display = 'block';
+    pageImgEl.src = 'images/' + p.Image_Filename;
+    pageImgEl.onerror = () => { pageImgEl.src = buildFallbackSvg(p); };
+  }
+
+  coverOverlay.classList.toggle('show', isCover);
+  storyBox.classList.toggle('hidden', isCover);
+  enBox.classList.toggle('hidden', isCover);
+  document.getElementById('prevBtn').style.display = isCover ? 'none' : 'flex';
+  document.getElementById('cnBtn').style.display = isCover ? 'none' : 'flex';
+  document.getElementById('enBtn').style.display = isCover ? 'none' : 'flex';
+  document.getElementById('openBookBtn').style.display = isCover ? 'flex' : 'none';
+  document.getElementById('nextBtn').style.display = isCover ? 'none' : 'flex';
+
+  if (isCover) {
+    gameCard.classList.add('hidden');
+    document.getElementById('pageIndicator').innerText = '封面';
+  } else {
+    document.getElementById('pageTag').innerText = `第 1 課 ｜ Page ${idx} / 8`;
+    document.getElementById('storyEn').innerText = p.Story_EN;
+    document.getElementById('storyCnScaffold').innerText = p.Story_CN;
+    document.getElementById('storyCnScaffold').classList.toggle('show', showCnScaffold);
+    document.getElementById('roleBadge').innerText = p.Role;
+    document.getElementById('dialogueEn').innerText = p.Dialogue_EN_Pure;
+    document.getElementById('pageIndicator').innerText = `${idx} / 8`;
+
+    // 顯示已存的口說星等紀錄
+    const resBox = document.getElementById('speechResult');
+    if (state.speechStars[p.Page_ID]) {
+      const st = state.speechStars[p.Page_ID];
+      resBox.classList.add('show');
+      resBox.innerHTML = `${'⭐'.repeat(st.stars)} 已完成口說練習：<i>"${st.said}"</i>`;
+    } else {
+      resBox.classList.remove('show');
+    }
+
+    document.getElementById('reportBanner').classList.toggle('show', idx === pages.length - 1);
+    renderGame(p);
+    updateNextButtonState();
+  }
+}
+
+function handleStartClick() {
+  if (bgmEnabled && bgmPlayer.paused) {
+    bgmPlayer.src = 'audio/bgm_L1.mp3';
+    bgmPlayer.volume = 0.22;
+    bgmPlayer.play().catch(() => {});
+  }
+  if (state.studentId === '訪客' || state.lastPageIdx > 1) {
+    openLoginModal();
+  } else {
+    idx = 1;
+    render();
+  }
+}
+
+function handleNextClick() {
+  const p = pages[idx];
+  const canProceed = teacherMode || !p.Game || !!state.passedGames[p.Page_ID];
+  if (!canProceed) {
+    gameCard.classList.add('wrong');
+    setTimeout(() => gameCard.classList.remove('wrong'), 400);
+    document.getElementById('gameFeedback').style.color = '#b91c1c';
+    document.getElementById('gameFeedback').innerText = '🔒 請先點選上方的字母選項過關，才能開啟下一頁喔！';
+    return;
+  }
+  if (idx < pages.length - 1) {
+    idx++;
+    render();
+  }
+}
+
+function prevPage() { if (idx > 0) { idx--; render(); } }
+
+// ================= 登入、斷點續玩與學習單匯出 =================
+function openLoginModal() {
+  document.getElementById('inputClassNo').value = state.studentId === '訪客' ? '' : state.studentId;
+  document.getElementById('inputStudentName').value = state.studentName === '冒險家' ? '' : state.studentName;
+  const notice = document.getElementById('resumeNotice');
+  const resumeBtn = document.getElementById('resumeBtn');
+  if (state.lastPageIdx > 1) {
+    notice.style.display = 'block';
+    notice.innerText = `📌 偵測到上次的冒險紀錄：你已闖到第 ${state.lastPageIdx} 頁（獲得 ${Object.keys(state.passedGames).length} 把字母鑰匙）！`;
+    resumeBtn.style.display = 'inline-block';
+  } else {
+    notice.style.display = 'none';
+    resumeBtn.style.display = 'none';
+  }
+  document.getElementById('loginModal').classList.add('show');
+}
+
+function saveStudentFields() {
+  const c = document.getElementById('inputClassNo').value.trim();
+  const n = document.getElementById('inputStudentName').value.trim();
+  if (c) state.studentId = c;
+  if (n) state.studentName = n;
+  saveState();
+}
+
+function saveStudentAndStart() {
+  saveStudentFields();
+  closeModal('loginModal');
+  idx = 1;
+  render();
+}
+
+function saveStudentAndResume() {
+  saveStudentFields();
+  closeModal('loginModal');
+  idx = state.lastPageIdx || 1;
+  render();
+}
+
+function openReportModal() {
+  let totalStars = 0;
+  Object.values(state.speechStars).forEach(s => totalStars += (s.stars || 0));
+  let html = `<div style="background:#0f172a;padding:12px;border-radius:12px;margin-bottom:10px;">
+    <div><b>冒險家：</b>${state.studentId} ${state.studentName}</div>
+    <div><b>字母鑰匙：</b>${Object.keys(state.passedGames).length} / 7 把 &nbsp;|&nbsp; <b>口說總星數：</b>${totalStars} ⭐</div>
+  </div>`;
+  html += `<div><b>各頁闖關明細：</b></div><ul style="padding-left:18px;margin:6px 0;">`;
+  pages.slice(1).forEach(p => {
+    const g = state.passedGames[p.Page_ID];
+    const s = state.speechStars[p.Page_ID];
+    const gStr = p.Game ? (g ? `✅ 字母 ${g.letter} (嘗試 ${g.attempts} 次)` : '⬜ 尚未過關') : '🏁 總複習頁';
+    const sStr = s ? `${'⭐'.repeat(s.stars)}` : '未錄音';
+    html += `<li><b>${p.Page_ID}</b>：${gStr} ｜ 口說：${sStr}</li>`;
+  });
+  html += `</ul>`;
+  document.getElementById('reportContent').innerHTML = html;
+  document.getElementById('reportModal').classList.add('show');
+}
+
+function exportCSV() {
+  let csv = '\uFEFF班級座號,姓名,頁碼,關卡字母,嘗試次數,口說星數,口說辨識內容\n';
+  pages.slice(1).forEach(p => {
+    const g = state.passedGames[p.Page_ID] || {};
+    const s = state.speechStars[p.Page_ID] || {};
+    csv += `"${state.studentId}","${state.studentName}","${p.Page_ID}","${p.Game ? p.Game.letter : '複習'}","${g.attempts || 0}","${s.stars || 0}","${(s.said || '').replace(/"/g, '""')}"\n`;
+  });
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `Alice_英語闖關紀錄_${state.studentId}_${state.studentName}.csv`;
+  a.click();
+}
+
+function resetProgress() {
+  if (!confirm('確定要清除所有過關鑰匙與口說星星紀錄，從第一頁重新開始嗎？')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  state = { studentId: '訪客', studentName: '冒險家', lastPageIdx: 0, passedGames: {}, speechStars: {}, logs: [] };
+  updateHeaderBadges();
+  closeModal('reportModal');
+  idx = 0;
+  render();
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('show');
+}
+
+loadState();
+render();
+</script>
+</body>
+</html>
